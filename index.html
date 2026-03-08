@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>My Book Reader</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+<style>
+
+body{
+margin:0;
+font-family:Arial;
+background:#0f172a;
+color:white;
+}
+
+header{
+display:flex;
+justify-content:space-between;
+align-items:center;
+padding:15px;
+background:#020617;
+font-size:18px;
+}
+
+.viewer{
+display:none;
+padding:10px;
+text-align:center;
+}
+
+canvas{
+width:100%;
+height:auto;
+background:white;
+border-radius:10px;
+box-shadow:0 10px 30px rgba(0,0,0,0.6);
+}
+
+.controls{
+display:flex;
+justify-content:center;
+flex-wrap:wrap;
+gap:10px;
+margin-top:15px;
+}
+
+button{
+font-size:18px;
+padding:12px 18px;
+border:none;
+border-radius:10px;
+background:#3b82f6;
+color:white;
+cursor:pointer;
+}
+
+button:active{
+transform:scale(0.9);
+}
+
+.info{
+margin-top:10px;
+font-size:16px;
+}
+
+</style>
+
+</head>
+
+
+<body>
+
+<header>
+
+<div>📚 My Library</div>
+
+<input type="file" id="upload" accept="application/pdf">
+
+</header>
+
+
+<div class="viewer" id="viewer">
+
+<canvas id="pdfCanvas"></canvas>
+
+<div class="controls">
+
+<button onclick="prevPage()">⬅</button>
+<button onclick="nextPage()">➡</button>
+<button onclick="zoomIn()">🔎+</button>
+<button onclick="zoomOut()">🔎-</button>
+
+</div>
+
+<div class="info">
+Trang <span id="page_num"></span> / <span id="page_count"></span>
+</div>
+
+</div>
+
+
+<script>
+
+let pdfDoc=null
+let pageNum=1
+let scale=1
+
+const canvas=document.getElementById("pdfCanvas")
+const ctx=canvas.getContext("2d")
+
+const viewer=document.getElementById("viewer")
+
+function renderPage(num){
+
+pdfDoc.getPage(num).then(function(page){
+
+const viewport=page.getViewport({scale:1})
+
+const containerWidth=window.innerWidth-20
+
+scale=containerWidth/viewport.width
+
+const scaledViewport=page.getViewport({scale:scale})
+
+canvas.height=scaledViewport.height
+canvas.width=scaledViewport.width
+
+page.render({
+canvasContext:ctx,
+viewport:scaledViewport
+})
+
+})
+
+document.getElementById("page_num").textContent=num
+
+}
+
+function prevPage(){
+
+if(pageNum<=1) return
+
+pageNum--
+
+renderPage(pageNum)
+
+}
+
+function nextPage(){
+
+if(pageNum>=pdfDoc.numPages) return
+
+pageNum++
+
+renderPage(pageNum)
+
+}
+
+function zoomIn(){
+
+scale+=0.2
+
+renderPage(pageNum)
+
+}
+
+function zoomOut(){
+
+scale-=0.2
+
+renderPage(pageNum)
+
+}
+
+document.getElementById("upload").addEventListener("change",function(){
+
+const file=this.files[0]
+
+if(!file) return
+
+const fileURL=URL.createObjectURL(file)
+
+viewer.style.display="block"
+
+pdfjsLib.getDocument(fileURL).promise.then(function(pdf){
+
+pdfDoc=pdf
+
+document.getElementById("page_count").textContent=pdf.numPages
+
+pageNum=1
+
+renderPage(pageNum)
+
+})
+
+})
+
+let startX=0
+
+viewer.addEventListener("touchstart",(e)=>{
+
+startX=e.touches[0].clientX
+
+})
+
+viewer.addEventListener("touchend",(e)=>{
+
+let endX=e.changedTouches[0].clientX
+
+if(startX-endX>60) nextPage()
+
+if(endX-startX>60) prevPage()
+
+})
+
+</script>
+
+</body>
+</html>
